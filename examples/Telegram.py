@@ -9,7 +9,7 @@ import uuid
 
 from Stealer import UserManager
 
-BOT_TOKEN: str = #"<BOT TOKEN>"
+BOT_TOKEN: str = "<BOT TOKEN>"
 USER_ID: int = "<YOUR USER ID (int)>"
 
 async def main():
