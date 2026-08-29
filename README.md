@@ -6,25 +6,28 @@ This package provides access to local Chrome profiles data, including browsing h
 
 ## Usage
 
-### Save Chrome profiles for later use
+### Save users Chrome profiles for later use
 #### Closing the browser beforehand is recommended
 
 ```python
-from ChromeReader import Profiler
+from ChromeReader import UserManager
 
-profiler = Profiler() # Uses default Chrome User Data path
-profiler.save_profiles("profiles")
+user_manager = UserManager.get()
+user_manager.save("users")
 ```
 
-### Load saved profiles
+### Load saved users profiles
 
 ```python
-from ChromeReader import Profiler
+from ChromeReader import UserManager
 
-profiler = Profiler.load_profiles("Profiles")
+user_manager = UserManager.load("users")
 
-# Get first profile (Default)
-profile = profiler.profiles[0]
+# Get first user
+user = user_manager.users[0]
+
+# Get first profile (Default) of first user
+profile = user.profiles[0]
 print(profile, "\n")
 # Print the last 10 visited urls from its history
 print(*profile.history.get_recent_urls(10), sep="\n\n")
@@ -36,7 +39,7 @@ print(*profile.history.get_recent_urls(10), sep="\n\n")
 ```python
 from ChromeReader import Profile, ChromeReaderApp
 
-profile = Profile.load(path="profiles\Default")
+profile = Profile.load(path="users\username\Default")
 app = ChromeReaderApp(profile) # CTk app to visualize a profile
 app.mainloop()
 ```

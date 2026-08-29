@@ -2,25 +2,6 @@
 Profiler joins History, Bookmarks and LoginData modules to get all the data of a user profile
  """
 
-
-""" import LocalState
-
-class Profile(LocalState.Profile):
-    def __init__(self):
-        super().__init__()
-
-
-
-class Session(LocalState.LocalStateSession):
-    def __init__(self, local_state_dict: str):
-        super().__init__(local_state_dict)
-
-
-if __name__ == "__main__":
-    s = Session("Local State.json")
-    s. """
-
-
 from . import Folders
 from . import LocalState
 from .Helpers import load_json
@@ -36,9 +17,9 @@ from functools import cached_property
 import PIL
 from typing_extensions import Literal, Union
 
-class Profile(Folders.ProfileFolder, LocalState.Profile):
+class Profile(Folders.ProfileFolder, LocalState.ProfileInfo):
     '''
-    This class joins the LocalState Profile (for info) with its ProfileFolder (for data)
+    This class joins the LocalState ProfileInfo (for info) with its ProfileFolder (for data)
     It also offers the user's history, bookmarks and logins.
 
     Use the save method to copy all the necessary files and data into a folder
@@ -50,7 +31,7 @@ class Profile(Folders.ProfileFolder, LocalState.Profile):
 
     def __init__(self, path, profile_dict: dict, profile_name: str | None):
         super().__init__(path)
-        LocalState.Profile.__init__(self, profile_dict, profile_name)
+        LocalState.ProfileInfo.__init__(self, profile_dict, profile_name)
 
     @cached_property
     def history(self) -> History.HistorySession | None:
@@ -114,62 +95,64 @@ class Profile(Folders.ProfileFolder, LocalState.Profile):
     def load(cls, path: str) -> "Profile":
         return cls(path, profile_dict=load_json(os.path.join(path, "ProfileLocalState.json")), profile_name=os.path.split(path)[1])
         
+class User:
+    def __init__(self, profiles: list[Profile], user_name: str):
+        self.profiles = profiles
+        self.user_name = user_name
 
-class ProfilerLoader:
-    def __init__(self, path: str):
-        self.path = path
-        self.profiles: list[Profile] = self.get_profiles()
+    def save(self, path: str, make_folder: bool = True):
+        if make_folder:
+            path = os.path.join(path, self.user_name)
 
-    def get_profiles_names(self) -> list[str]:
-        return os.listdir(self.path)
-
-    def get_profile(self, profile_name: str = "Default") -> Profile:
-        return Profile.load(os.path.join(self.path, profile_name))
-
-    def get_profiles(self, profile_names: list[str] | None = None) -> list[Profile]:
-        profile_names = profile_names or self.get_profiles_names()
-        return [self.get_profile(profile_name) for profile_name in profile_names]
-
-    def save_profiles(self, path: str):
-        for profile in self.profiles:
-            profile.save(path, make_folder=True)
-
-
-class Profiler(Folders.UserDataFolder, LocalState.LocalStateSession):
-    '''
-    This class joins the LocalStateSession (for info) with the UserDataFolder (for data) to get full profiles
-    '''
-    def __init__(self, user_data_path: str = os.path.join(os.environ['LOCALAPPDATA'], 'Google', 'Chrome', 'User Data')):
-        super().__init__(user_data_path)
-        LocalState.LocalStateSession.__init__(self, load_json(os.path.join(self.path, "Local State")))
-
-        self.profiles: list[Profile] = self.get_profiles()
-
-    def get_profile(self, profile_name = "Default") -> Profile:
-        profile_path = os.path.join(self.path, profile_name)
-        profile_dict = self.get_profile_dict(profile_name)
-        return Profile(profile_path, profile_dict, profile_name)
-    
-    def save_profiles(self, path: str):
         for profile in self.profiles:
             profile.save(path, make_folder=True)
 
     @classmethod
-    def load_profiles(cls, path: str) -> ProfilerLoader:
-        '''
-        Load saved profiles
-        '''
-        return ProfilerLoader(path)
+    def get(cls, user_path: str = f"C:/Users/{os.environ.get("USERNAME")}"): #user_data_path: str = os.path.join(os.environ['LOCALAPPDATA'], 'Google', 'Chrome', 'User Data')):
+        user_data_path = os.path.join(user_path, "AppData", "Local", "Google", "Chrome", "User Data")
+        user_name = os.path.split(user_path)[1]
 
+        if os.path.exists(user_data_path):
+            try:
+                local_state = LocalState.create_local_state_session(os.path.join(user_data_path, "Local State"))
+                profiles = [Profile(os.path.join(user_data_path, profile_name), local_state.get_profile_dict(profile_name), profile_name) for profile_name in local_state.get_profiles_names()]
+                return cls(profiles, user_name)
+            except:
+                warn(f"User of {user_name} failed:\n{e}")
+        else:
+            warn(f"User Data path of {user_name} doesn't exist.")
+
+    @classmethod
+    def load(cls, path: str):
+        profiles_names = os.listdir(path)
+        profiles = [Profile.load(os.path.join(path, profile_name)) for profile_name in profiles_names]
+        return cls(profiles, os.path.split(path)[1])
+
+class UserManager:
+    def __init__(self, users: list[User]):
+        self.users = users
+
+    def save(self, path: str):#, make_folder: bool = True):
+        """ if make_folder:
+            path = os.path.join(path, self.profile_name or self.name) """
+
+        for user in self.users:
+            user.save(path, make_folder=True)
+
+    @classmethod
+    def get(cls, users_path: str = r"C://Users"):
+        users_names = [u for u in os.listdir(users_path) if os.path.isdir(os.path.join(users_path, u)) and u not in ("Default", "Default User", "All Users", "Public")]
+        users = [User.get(os.path.join(users_path, user_name)) for user_name in users_names]
+        users = [u for u in users if u is not None]
+        return cls(users)
+
+    @classmethod
+    def load(cls, path: str):
+        users_names = os.listdir(path)
+        users = [User.load(os.path.join(path, user_name)) for user_name in users_names]
+        return cls(users)
     
     
 if __name__ == "__main__":
-    test: str = "save"
-
-    match test:
-        case "save":
-            profiler = Profiler(os.path.join(os.environ['LOCALAPPDATA'], 'Google', 'Chrome', 'User Data'))
-            profiles = profiler.save_profiles("profiles")
-        case "load":
-            profile = Profile.load(r"profiles\Default")
-            print(profile)
+    user_manager = UserManager.get()
+    user_manager.save("Test")

@@ -2,7 +2,7 @@ from .Helpers import *
 import json
 import os
 
-class Profile:
+class ProfileInfo:
     def __init__(self, profile_dict: dict, profile_name: str | None):# | None = None): 
         self.profile_dict = profile_dict
         self.profile_name = profile_name
@@ -48,26 +48,23 @@ class Profile:
 class LocalStateSession:
     def __init__(self, local_state_dict: dict):
         self.local_state_dict = local_state_dict
-        self.profiles: list[Profile] = self.get_profiles()
+        #self.profiles: list[Profile] = self.get_profiles()
+        self.profiles_infos: list[ProfileInfo]
+        #self.get_profiles_infos()
 
     def get_profiles_names(self) -> list[str]:
         return self.local_state_dict ["profile"] ["profiles_order"]
 
-    def get_profile_dict(self, profile_name: str = "Default") -> dict:
+    def get_profiles_infos(self) -> list[ProfileInfo]:
+        profiles_names = self.get_profiles_names()
+        self.profiles_infos = [self.get_profile_info(name) for name in profiles_names]
+        return self.profiles_infos
+
+    def get_profile_dict(self, profile_name: str) -> dict:
         return self.local_state_dict ["profile"] ["info_cache"] [profile_name]
-    
-    def get_profile(self, profile_name: str = "Default") -> Profile:
-        return Profile(self.get_profile_dict(profile_name), profile_name)
-    
-    def get_profiles_dict(self, profile_names: list[str] | None = None) -> dict[str, Profile]:
-        profile_names = profile_names if profile_names else self.get_profiles_names()
-        profiles = {name: self.get_profile(name) for name in profile_names}
-        return profiles
-    
-    def get_profiles(self, profile_names: list[str] | None = None) -> list[Profile]:
-        profile_names = profile_names if profile_names else self.get_profiles_names()
-        profiles = [self.get_profile(name) for name in profile_names]
-        return profiles
+
+    def get_profile_info(self, profile_name: str) -> ProfileInfo:
+        return ProfileInfo(self.get_profile_dict(profile_name), profile_name)
 
 def create_local_state_session(local_state_json_path: str):
     local_state_dict = load_json(local_state_json_path)

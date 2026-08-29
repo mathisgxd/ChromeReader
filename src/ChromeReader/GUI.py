@@ -542,7 +542,7 @@ class LoginsFrame(ctk.CTkFrame):
             login_frame.pack(fill=ctk.X, pady=2) """
 
 class LocalStateProfileFrame(ctk.CTkFrame):
-    def __init__(self, master, profile: ls.Profile, profile_picture: PIL.Image, **kwargs):
+    def __init__(self, master, profile: ls.ProfileInfo, profile_picture: PIL.Image, **kwargs):
         super().__init__(master, **kwargs)
 
         self.profile = profile
