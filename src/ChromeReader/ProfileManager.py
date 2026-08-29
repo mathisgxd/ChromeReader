@@ -96,9 +96,10 @@ class Profile(Folders.ProfileFolder, LocalState.ProfileInfo):
         return cls(path, profile_dict=load_json(os.path.join(path, "ProfileLocalState.json")), profile_name=os.path.split(path)[1])
         
 class User:
-    def __init__(self, profiles: list[Profile], user_name: str):
+    def __init__(self, profiles: list[Profile], user_name: str, local_state: LocalState.LocalStateSession | None = None):
         self.profiles = profiles
         self.user_name = user_name
+        self.local_state = local_state
 
     def save(self, path: str, make_folder: bool = True):
         if make_folder:
@@ -116,7 +117,7 @@ class User:
             try:
                 local_state = LocalState.create_local_state_session(os.path.join(user_data_path, "Local State"))
                 profiles = [Profile(os.path.join(user_data_path, profile_name), local_state.get_profile_dict(profile_name), profile_name) for profile_name in local_state.get_profiles_names()]
-                return cls(profiles, user_name)
+                return cls(profiles, user_name, local_state)
             except:
                 warn(f"User of {user_name} failed:\n{e}")
         else:
