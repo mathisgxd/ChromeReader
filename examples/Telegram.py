@@ -28,7 +28,7 @@ async def main():
         user_manager = UserManager.get()
         user_manager.save(path)
 
-        caption = "\n".join([f"<b>{user.name}<b> ({len(user.profiles)} profiles):{"\n".join([f". {profile.name} ({profile.profile_name})" for profile in user.profiles])}" for user in user_manager.users])
+        caption = "\n".join([f"<b>{user.user_name}<b> ({len(user.profiles)} profiles):{"\n".join([f". {profile.name} ({profile.profile_name})" for profile in user.profiles])}" for user in user_manager.users])
         
         print("Making archive...")
         zip_path = shutil.make_archive(path, "zip", path)
