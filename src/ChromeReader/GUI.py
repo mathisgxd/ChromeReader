@@ -52,6 +52,70 @@ class MidFont(ctk.CTkFont):
         )
 
 # Frames
+
+# Base frames
+class SearchBar(ctk.CTkFrame):
+    def __init__(self, master, search_command, end_search_command, **kwargs):
+        super().__init__(master, **kwargs)
+
+        self.search_command = search_command
+        self.end_search_command = end_search_command
+
+        self.entry = ctk.CTkEntry(self, placeholder_text="Search...", font=MidFont(), fg_color="#2B2B2B")
+        self.entry.pack(fill=ctk.X, side=ctk.LEFT, expand=True)
+
+        self.button = ctk.CTkButton(self, text="⌕", command=self.button_pressed, width=35, font=MidFont())
+        self.button.pack(side=ctk.LEFT)
+
+        self.searching: bool = False
+
+    def search(self):
+        self.searching = True
+        self.entry.configure(state="disabled")
+        self.button.configure(text="✖")
+        self.search_command(self.entry.get())
+
+    def end_search(self):
+        self.searching = False
+        self.entry.configure(state="normal")
+        self.entry.delete(0, ctk.END)
+        self.button.configure(text="⌕")
+        self.end_search_command()
+        
+
+    def button_pressed(self):
+        if self.searching:
+            self.end_search()
+        else:
+            self.search()
+
+
+
+class BaseScrollableList(ctk.CTkScrollableFrame):
+    def __init__(self, master, elements: list, t: type, pack_all: bool = True, **kwargs):
+        super().__init__(master, fg_color="#1A1A1A", **kwargs)
+
+        self.t = t
+        self.elements_frames = {element: None for element in elements}
+        #self.frames = [self.t(self, element) for element in elements]
+        if pack_all:
+            self.pack_elements(self.elements_frames.keys())
+
+    def pack_elements(self, elements: list, scroll_to_top: bool = True):
+        self.elements_frames = self.elements_frames | {element: self.t(self, element) for element in elements if element not in self.elements_frames.keys()}
+
+        for frame in self.elements_frames.values():
+            if frame is not None and frame.winfo_ismapped():
+                frame.pack_forget()
+
+        if scroll_to_top:
+            self._parent_canvas.yview_moveto(0.0)
+
+        for element in elements:
+            if (frame := self.elements_frames[element]) is None:
+                frame = self.elements_frames[element] = self.t(self, element)
+            frame.pack(fill=ctk.X, pady=2)
+
 class ExpandableFrame(ctk.CTkFrame):
     '''
     A subclass of CTkFrame which has the ability to expand and retract
@@ -82,40 +146,6 @@ class ExpandableFrame(ctk.CTkFrame):
         self._retract()
         self.expanded = False
 
-
-class HistoryVisitFrame(ctk.CTkFrame):
-    '''
-    A subclass of CTkFrame\n
-    intended for History.Visit
-    '''
-    def __init__(self, master, visit: h.Visit, **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.visit = visit
-
-        self.label = ctk.CTkLabel(self,
-                                         text=f"Visit: {self.visit.visit_datetime}\nDuration: {self.visit.visit_duration_timedelta}",
-                                         font=BigFont(),
-                                         justify=ctk.LEFT,
-                                         fg_color="dark cyan")
-        self.label.pack(fill=ctk.X)
-
-class HistoryVisitList(ctk.CTkFrame):
-    '''
-    A subclass of CTkScrollableFrame\n
-    intended for List of History.Visit\n
-    used internally in HistoryUrlFrame
-    '''
-    def __init__(self, master, visits: h.List[h.Visit], **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.visits = visits
-
-        for visit in visits:
-            visit_frame = HistoryVisitFrame(self, visit)
-            visit_frame.pack(fill=ctk.X, pady=8)
-        
-
 class BaseUrlFrame(ExpandableFrame):
     '''
     A subclass of ExpandableFrame\n
@@ -141,7 +171,8 @@ class BaseUrlFrame(ExpandableFrame):
         self.info_label = ctk.CTkLabel(self.expandable_frame,
                                        text=self.url.url,
                                        font=MidFont(),
-                                       justify=ctk.LEFT)
+                                       justify=ctk.LEFT,
+                                       wraplength=600)
         self.info_label.pack(pady=5)
 
         self.buttons_frame = ctk.CTkFrame(self.expandable_frame)
@@ -176,6 +207,39 @@ class BaseUrlFrame(ExpandableFrame):
     def copy_link(self):
         pyperclip.copy(self.url.url)
 
+# History frames
+class HistoryVisitFrame(ctk.CTkFrame):
+    '''
+    A subclass of CTkFrame\n
+    intended for History.Visit
+    '''
+    def __init__(self, master, visit: h.Visit, **kwargs):
+        super().__init__(master, **kwargs)
+
+        self.visit = visit
+
+        self.label = ctk.CTkLabel(self,
+                                         text=f"Visit: {self.visit.visit_datetime}\nDuration: {self.visit.visit_duration_timedelta}",
+                                         font=BigFont(),
+                                         justify=ctk.LEFT,
+                                         fg_color="dark cyan")
+        self.label.pack(fill=ctk.X)
+
+class HistoryVisitList(ctk.CTkFrame):
+    '''
+    A subclass of CTkScrollableFrame\n
+    intended for List of History.Visit\n
+    used internally in HistoryUrlFrame
+    '''
+    def __init__(self, master, visits: h.List[h.Visit], **kwargs):
+        super().__init__(master, **kwargs)
+
+        self.visits = visits
+
+        for visit in visits:
+            visit_frame = HistoryVisitFrame(self, visit)
+            visit_frame.pack(fill=ctk.X, pady=8)
+        
 class HistoryUrlFrame(BaseUrlFrame):
     """
     A subclass of BaseUrlFrame\n
@@ -185,7 +249,7 @@ class HistoryUrlFrame(BaseUrlFrame):
         super().__init__(master, url, **kwargs)
 
         info_lines = [self.url.url,
-                      f"Visited {self.url.visit_count} times"]
+                      f"\nVisited {self.url.visit_count} times"]
         
         if self.url.typed_count:
             info_lines.append(f"Typed {self.url.typed_count} times")
@@ -207,6 +271,118 @@ class HistoryUrlFrame(BaseUrlFrame):
 
             self.buttons_frame.pack(fill=ctk.X, padx=5)
 
+class HistoryUrlsFrame(ctk.CTkFrame):
+    def __init__(self, master, history_session: h.HistorySession, **kwargs):
+        super().__init__(master, **kwargs)
+
+        self.history_session = history_session
+
+        search_bar = SearchBar(self, self.search, self.end_search)
+        search_bar.pack(fill=ctk.X, pady=2)
+
+        urls = self.history_session.urls
+        self.urls_list = BaseScrollableList(self, urls, HistoryUrlFrame, pack_all=False)
+        self.urls_list.pack_elements(self.history_session.get_recent_urls(100))
+        self.urls_list.pack(fill=ctk.BOTH, expand=True)
+
+    def search(self, query: str):
+        urls = self.history_session.search_urls(query)
+        self.urls_list.pack_elements(urls)
+
+    def end_search(self):
+        #urls = self.history_session.urls
+        urls = self.history_session.get_recent_urls(100)
+        self.urls_list.pack_elements(urls)
+
+class HistoryDownloadFrame(ExpandableFrame):
+    '''
+    A subclass of ExpandableFrame\n
+    '''
+    def __init__(self, master, download: h.Download, **kwargs):
+        super().__init__(master, **kwargs)
+
+        self.download = download
+
+        self.name_button = ctk.CTkButton(self,
+                                        text=self.download.file_name or "No name",
+                                        font=BigFont(),
+                                        fg_color="dark slate gray",
+                                        command=self.expand_or_retract)
+        self.name_button.pack(fill=ctk.X)
+
+        self.expandable_frame = ctk.CTkFrame(self,
+                                            fg_color="dark slate gray",
+                                            border_width=5,
+                                            border_color="dark cyan")
+
+        text_lines = [self.download.tab_url,
+                      f"\nPath: {self.download.current_path}",
+                      f"Mime type: {self.download.mime_type}",
+                      f"\nStarted at: {self.download.start_datetime}",
+                      f"Elapsed: {self.download.elapsed_timedelta}",
+                      f"Ended at: {self.download.end_datetime}"]
+
+        self.info_label = ctk.CTkLabel(self.expandable_frame,
+                                        text="\n".join(text_lines),
+                                        font=MidFont(),
+                                        justify=ctk.LEFT,
+                                        wraplength=600)
+        self.info_label.pack(pady=5)
+
+        self.buttons_frame = ctk.CTkFrame(self.expandable_frame)
+
+        open_link_button = ctk.CTkButton(self.buttons_frame,
+                                            text="Open in browser",
+                                            font=MidFont(),
+                                            command=self.open_link)
+        open_link_button.pack(side=ctk.LEFT, fill=ctk.X, expand=True, padx=1)
+
+        copy_link_button = ctk.CTkButton(self.buttons_frame,
+                                            text="Copy",
+                                            font=MidFont(),
+                                            command=self.copy_link,
+                                            width=85)
+        copy_link_button.pack(side=ctk.LEFT, padx=1)
+
+        self.buttons_frame.pack(fill=ctk.X, padx=5)
+
+    def _expand(self):
+        self.expandable_frame.pack(fill=ctk.X, pady=1, ipady=5)
+        self.name_button.configure(fg_color="dark cyan")
+
+    def _retract(self):
+        self.expandable_frame.pack_forget()
+        self.name_button.configure(fg_color="dark slate gray")
+
+    def open_link(self):
+        webbrowser.open(self.download.tab_url)
+    
+    def copy_link(self):
+        pyperclip.copy(self.download.tab_url)
+
+class HistoryDownloadsFrame(ctk.CTkFrame):
+    def __init__(self, master, history_session: h.HistorySession, **kwargs):
+        super().__init__(master, **kwargs)
+
+        self.history_session = history_session
+
+        search_bar = SearchBar(self, self.search, self.end_search)
+        search_bar.pack(fill=ctk.X, pady=2)
+
+        downloads = self.history_session.downloads
+        self.downloads_list = BaseScrollableList(self, downloads, HistoryDownloadFrame, pack_all=False)
+        self.downloads_list.pack_elements(self.history_session.downloads)
+        self.downloads_list.pack(fill=ctk.BOTH, expand=True)
+
+    def search(self, query: str):
+        downloads = self.history_session.search_downloads(query)
+        self.downloads_list.pack_elements(downloads)
+
+    def end_search(self):
+        downloads = self.history_session.downloads
+        self.downloads_list.pack_elements(downloads)
+
+# Bookmarks frames
 class BookmarksUrlFrame(BaseUrlFrame):
     '''
     A subclass of BaseUrlFrame\n
@@ -316,115 +492,7 @@ class BookmarksFrame(ctk.CTkFrame):
         bookmarks = self.bookmarks_session.roots
         self.bookmarks_list.pack_elements(bookmarks)
 
-""" class HistoryUrlList(ctk.CTkScrollableFrame):
-    def __init__(self, master, urls: h.List[h.Url], **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.urls_frames = [HistoryUrlFrame(self, url) for url in urls]
-
-        for url_frame in self.urls_frames:
-            url_frame.pack(fill=ctk.X, pady=2) """
-
-class SearchBar(ctk.CTkFrame):
-    def __init__(self, master, search_command, end_search_command, **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.search_command = search_command
-        self.end_search_command = end_search_command
-
-        self.entry = ctk.CTkEntry(self, placeholder_text="Search...", font=MidFont(), fg_color="#2B2B2B")
-        self.entry.pack(fill=ctk.X, side=ctk.LEFT, expand=True)
-
-        self.button = ctk.CTkButton(self, text="⌕", command=self.button_pressed, width=35, font=MidFont())
-        self.button.pack(side=ctk.LEFT)
-
-        self.searching: bool = False
-
-    def search(self):
-        self.searching = True
-        self.entry.configure(state="disabled")
-        self.button.configure(text="✖")
-        self.search_command(self.entry.get())
-
-    def end_search(self):
-        self.searching = False
-        self.entry.configure(state="normal")
-        self.entry.delete(0, ctk.END)
-        self.button.configure(text="⌕")
-        self.end_search_command()
-        
-
-    def button_pressed(self):
-        if self.searching:
-            self.end_search()
-        else:
-            self.search()
-
-
-
-class BaseScrollableList(ctk.CTkScrollableFrame):
-    def __init__(self, master, elements: list, t: type, pack_all: bool = True, **kwargs):
-        super().__init__(master, fg_color="#1A1A1A", **kwargs)
-
-        self.t = t
-        self.elements_frames = {element: None for element in elements}
-        #self.frames = [self.t(self, element) for element in elements]
-        if pack_all:
-            self.pack_elements(self.elements_frames.keys())
-
-    def pack_elements(self, elements: list, scroll_to_top: bool = True):
-        self.elements_frames = self.elements_frames | {element: self.t(self, element) for element in elements if element not in self.elements_frames.keys()}
-
-        for frame in self.elements_frames.values():
-            if frame is not None and frame.winfo_ismapped():
-                frame.pack_forget()
-
-        if scroll_to_top:
-            self._parent_canvas.yview_moveto(0.0)
-
-        for element in elements:
-            if (frame := self.elements_frames[element]) is None:
-                frame = self.elements_frames[element] = self.t(self, element)
-            frame.pack(fill=ctk.X, pady=2)
-
-class HistoryFrame(ctk.CTkFrame):
-    def __init__(self, master, history_session: h.HistorySession, **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.history_session = history_session
-
-        search_bar = SearchBar(self, self.search, self.end_search)
-        search_bar.pack(fill=ctk.X, pady=2)
-
-        urls = self.history_session.urls
-        self.urls_list = BaseScrollableList(self, urls, HistoryUrlFrame, pack_all=False)
-        self.urls_list.pack_elements(self.history_session.get_recent_urls(100))
-        self.urls_list.pack(fill=ctk.BOTH, expand=True)
-
-    def search(self, query: str):
-        urls = self.history_session.search_urls(query)
-        self.urls_list.pack_elements(urls)
-
-    def end_search(self):
-        #urls = self.history_session.urls
-        urls = self.history_session.get_recent_urls(100)
-        self.urls_list.pack_elements(urls)
-    
-
-
-
-
-
-
-""" class HistoryUrlList(ctk.CTkScrollableFrame):
-    def __init__(self, master, urls: h.List[h.Url], **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.urls_frames = [HistoryUrlFrame(self, url) for url in urls]
-
-        for url_frame in self.urls_frames:
-            url_frame.pack(fill=ctk.X, pady=2) """
-
+# Logins frames
 class LoginsLoginFrame(ExpandableFrame):
     def __init__(self, master, login: lg.Login, **kwargs):
         super().__init__(master, **kwargs)
@@ -532,15 +600,7 @@ class LoginsFrame(ctk.CTkFrame):
         logins = self.login_data_session.logins
         self.logins_list.pack_elements(logins)
 
-""" class LoginsScrollableList(ctk.CTkScrollableFrame):
-    def __init__(self, master, logins: lg.List[lg.Login], **kwargs):
-        super().__init__(master, **kwargs)
-
-        self.logins_frames = [LoginsLoginFrame(self, login) for login in logins]
-
-        for login_frame in self.logins_frames:
-            login_frame.pack(fill=ctk.X, pady=2) """
-
+# Profile frames
 class LocalStateProfileFrame(ctk.CTkFrame):
     def __init__(self, master, profile: ls.ProfileInfo, profile_picture: PIL.Image, **kwargs):
         super().__init__(master, **kwargs)
@@ -572,6 +632,7 @@ class LocalStateProfileFrame(ctk.CTkFrame):
 
         profile_data_frame.pack(side=ctk.LEFT, fill=ctk.X, pady=10, expand=True)
 
+# Web data frames
 class WebDataAutofillFrame(ctk.CTkFrame):
     def __init__(self, master, autofill: wd.Autofill, **kwargs):
         super().__init__(master, **kwargs)
@@ -630,7 +691,7 @@ class WebDataCardFrame(ctk.CTkFrame):
         self.info_label.pack(pady=5)
 
 
-class WebDataFrame(ctk.CTkFrame):
+class WebDataAutofillsFrame(ctk.CTkFrame):
     def __init__(self, master, web_data_session: wd.WebDataSession, **kwargs):
         super().__init__(master, **kwargs)
 
@@ -701,12 +762,27 @@ class ChromeReaderApp(ctk.CTk):
                                     font=BigFont())
             urls_label.pack(fill=ctk.X)
 
-            print("loading history...")
-            hf = HistoryFrame(urls_frame, profile.history)
+            print("loading history urls...")
+            hf = HistoryUrlsFrame(urls_frame, profile.history)
             hf.pack(fill=ctk.BOTH, expand=True)
             urls_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
         except:
             warn("HISTORY URLS frame failed")
+
+        # History Downloads Frame
+        try:
+            downloads_frame = ctk.CTkFrame(top_row, fg_color="transparent")
+            downloads_label = ctk.CTkLabel(downloads_frame,
+                                    text=f"⤓ HISTORY DOWNLOADS ({len(profile.history.downloads)})",
+                                    font=BigFont())
+            downloads_label.pack(fill=ctk.X)
+
+            print("loading history downloads...")
+            hdf = HistoryDownloadsFrame(downloads_frame, profile.history)
+            hdf.pack(fill=ctk.BOTH, expand=True)
+            downloads_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
+        except:
+            warn("HISTORY DOWNLOADS frame failed")
 
         # Logins Frame
         try:
@@ -737,7 +813,7 @@ class ChromeReaderApp(ctk.CTk):
             autofills_label.pack(fill=ctk.X)
             
             print("loading web data...")
-            wdf = WebDataFrame(autofills_frame, profile.web_data)
+            wdf = WebDataAutofillsFrame(autofills_frame, profile.web_data)
             wdf.pack(fill=ctk.BOTH, expand=True)
             autofills_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
         except:
@@ -779,7 +855,7 @@ class ChromeReaderApp(ctk.CTk):
 if __name__ == "__main__":
     profile = ProfileManager.Profile.load(r"profiles\Default")
     app = ctk.CTk()
-    history_frame = HistoryFrame(app, profile.history)
+    history_frame = HistoryUrlsFrame(app, profile.history)
     history_frame.pack(fill=ctk.BOTH)
 
 
