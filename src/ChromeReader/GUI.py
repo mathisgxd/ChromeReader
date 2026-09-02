@@ -766,8 +766,8 @@ class ChromeReaderApp(ctk.CTk):
             hf = HistoryUrlsFrame(urls_frame, profile.history)
             hf.pack(fill=ctk.BOTH, expand=True)
             urls_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
-        except:
-            warn("HISTORY URLS frame failed")
+        except Exception as e:
+            warn(f"HISTORY URLS frame failed:\n{e}")
 
         # History Downloads Frame
         try:
@@ -781,8 +781,8 @@ class ChromeReaderApp(ctk.CTk):
             hdf = HistoryDownloadsFrame(downloads_frame, profile.history)
             hdf.pack(fill=ctk.BOTH, expand=True)
             downloads_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
-        except:
-            warn("HISTORY DOWNLOADS frame failed")
+        except Exception as e:
+            warn(f"HISTORY DOWNLOADS frame failed:\n{e}")
 
         # Logins Frame
         try:
@@ -796,8 +796,8 @@ class ChromeReaderApp(ctk.CTk):
             lsf = LoginsFrame(logins_frame, profile.login_data)
             lsf.pack(fill=ctk.BOTH, expand=True)
             logins_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
-        except:
-            warn("LOGINS frame failed")
+        except Exception as e:
+            warn(f"LOGINS frame failed:\n{e}")
 
         top_row.pack(fill=ctk.BOTH, expand=True)
 
@@ -816,8 +816,8 @@ class ChromeReaderApp(ctk.CTk):
             wdf = WebDataAutofillsFrame(autofills_frame, profile.web_data)
             wdf.pack(fill=ctk.BOTH, expand=True)
             autofills_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
-        except:
-            warn("AUTOFILLS frame failed")
+        except Exception as e:
+            warn(f"AUTOFILLS frame failed:\n{e}")
 
         # Web Data Cards Frame
         try:
@@ -831,8 +831,8 @@ class ChromeReaderApp(ctk.CTk):
             wdcf = WebDataCardsFrame(cards_frame, profile.web_data)
             wdcf.pack(fill=ctk.BOTH, expand=True)
             cards_frame.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True)
-        except:
-            warn("CREDIT CARDS frame failed")
+        except Exception as e:
+            warn(f"CREDIT CARDS frame failed:\n{e}")
 
         # Bookmarks Frame
         try:
@@ -846,8 +846,8 @@ class ChromeReaderApp(ctk.CTk):
             bf = BookmarksFrame(bookmarks_frame, profile.bookmarks)
             bf.pack(fill=ctk.BOTH, expand=True)
             bookmarks_frame.pack(side=ctk.RIGHT, fill=ctk.BOTH, expand=True)
-        except:
-            warn("BOOKMARKS frame failed")
+        except Exception as e:
+            warn(f"BOOKMARKS frame failed:\n{e}")
 
         bottom_row.pack(fill=ctk.BOTH, expand=True)
 
