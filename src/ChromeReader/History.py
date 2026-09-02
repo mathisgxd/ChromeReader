@@ -159,15 +159,15 @@ class Download(Base):
 class HistorySession(orm.Session):
     @hybrid_property
     def urls(self):
-        return self.query(Url).all()
+        return self.get_recent_urls()#self.query(Url).all()
     
     @hybrid_property
     def visits(self):
-        return self.query(Visit).all()
+        return self.get_recent_visits()#self.query(Visit).all()
     
     @hybrid_property
     def downloads(self):
-        return self.query(Download).all()
+        return self.get_recent_downloads()#self.query(Download).all()
     
     def get_recent(self, model_or_query: type | list, order_by = None, limit: int | None = None):
         if order_by is not None:
